@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="200dp"
+    android:viewportWidth="240"
+    android:viewportHeight="200">
+    <!-- Medical / healthcare illustration -->
+    <!-- Head -->
+    <path
+        android:fillColor="#5B9BD5"
+        android:pathData="M120,48 a22,22 0 1,1 0,-44 a22,22 0 1,1 0,44" />
+    <!-- Body / lab coat -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M82,78 L158,78 L158,165 L82,165 Z" />
+    <!-- Collar -->
+    <path
+        android:fillColor="#E8EAEF"
+        android:pathData="M112,78 L128,78 L120,95 L112,78 Z" />
+    <!-- Stethoscope chest piece (green) -->
+    <path
+        android:fillColor="#6BCB77"
+        android:pathData="M120,118 a14,14 0 1,1 0,-28 a14,14 0 1,1 0,28" />
+    <!-- Heart -->
+    <path
+        android:fillColor="#E88B8B"
+        android:pathData="M120,152 C115,145 105,142 100,147 C95,152 95,160 120,175 C145,160 145,152 140,147 C135,142 125,145 120,152 Z" />
+</vector>

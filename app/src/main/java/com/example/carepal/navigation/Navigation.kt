@@ -1,0 +1,248 @@
+package com.example.carepal.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.LocalPharmacy
+import androidx.compose.material.icons.filled.Newspaper
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import com.example.carepal.ui.components.EmergencyFab
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.carepal.ui.screen.AddAppointmentScreen
+import com.example.carepal.ui.screen.AddMedicationScreen
+import com.example.carepal.ui.screen.AppointmentsScreen
+import com.example.carepal.ui.screen.HomeScreen
+import com.example.carepal.ui.screen.MedicationsScreen
+import com.example.carepal.ui.screen.NewsScreen
+import com.example.carepal.ui.screen.EditProfileScreen
+import com.example.carepal.ui.screen.LoginScreen
+import com.example.carepal.ui.screen.MedicalCentresMapScreen
+import com.example.carepal.ui.screen.ProfileScreen
+import com.example.carepal.ui.screen.SignupScreen
+import com.example.carepal.ui.viewmodel.AppointmentViewModel
+import com.example.carepal.ui.viewmodel.AuthViewModel
+import com.example.carepal.ui.viewmodel.MedicalCentresViewModel
+import com.example.carepal.ui.viewmodel.MedicationViewModel
+import com.example.carepal.ui.viewmodel.NewsViewModel
+import com.example.carepal.ui.viewmodel.WaterTrackerViewModel
+
+sealed class Screen(val route: String, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    object Login : Screen("login", "Login", Icons.Default.Person)
+    object SignUp : Screen("signup", "Sign up", Icons.Default.Person)
+    object EditProfile : Screen("edit_profile", "Edit profile", Icons.Default.Person)
+    object Home : Screen("home", "Home", Icons.Default.Home)
+    object News : Screen("news", "Medical News", Icons.Default.Newspaper)
+    object Medicine : Screen("medicine", "Medicine", Icons.Default.LocalPharmacy)
+    object AddMedicine : Screen("add_medicine", "Add medicine", Icons.Default.LocalPharmacy)
+    object Appointments : Screen("appointments", "Appointments", Icons.Default.CalendarToday)
+    object AddAppointment : Screen("add_appointment", "Add appointment", Icons.Default.CalendarToday)
+    object Profile : Screen("profile", "Profile", Icons.Default.Person)
+    object MedicalCentres : Screen("medical_centres", "Medical Centres", Icons.Default.LocationOn)
+}
+
+@Composable
+fun MainNavigation(
+    authViewModel: AuthViewModel,
+    newsViewModel: NewsViewModel,
+    medicationViewModel: MedicationViewModel,
+    appointmentViewModel: AppointmentViewModel,
+    waterTrackerViewModel: WaterTrackerViewModel,
+    medicalCentresViewModel: MedicalCentresViewModel,
+    modifier: Modifier = Modifier
+) {
+    val currentUser by authViewModel.currentUser.collectAsState()
+    if (currentUser != null) {
+        val navController = rememberNavController()
+        ScaffoldWithBottomBar(
+            navController = navController,
+            authViewModel = authViewModel,
+            newsViewModel = newsViewModel,
+            medicationViewModel = medicationViewModel,
+            appointmentViewModel = appointmentViewModel,
+            waterTrackerViewModel = waterTrackerViewModel,
+            medicalCentresViewModel = medicalCentresViewModel,
+            modifier = modifier
+        )
+    } else {
+        val authNavController = rememberNavController()
+        NavHost(
+            navController = authNavController,
+            startDestination = Screen.Login.route,
+            modifier = modifier
+        ) {
+            composable(Screen.Login.route) {
+                LoginScreen(
+                    onLoginSuccess = { /* state update will show main app */ },
+                    onNavigateToSignUp = { authNavController.navigate(Screen.SignUp.route) },
+                    viewModel = authViewModel
+                )
+            }
+            composable(Screen.SignUp.route) {
+                SignupScreen(
+                    onSignUpSuccess = { /* state update will show main app */ },
+                    onBack = { authNavController.popBackStack() },
+                    viewModel = authViewModel
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ScaffoldWithBottomBar(
+    navController: NavHostController,
+    authViewModel: AuthViewModel,
+    newsViewModel: NewsViewModel,
+    medicationViewModel: MedicationViewModel,
+    appointmentViewModel: AppointmentViewModel,
+    waterTrackerViewModel: WaterTrackerViewModel,
+    medicalCentresViewModel: MedicalCentresViewModel,
+    modifier: Modifier = Modifier
+) {
+    val currentUser by authViewModel.currentUser.collectAsState()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+    
+    Scaffold(
+        modifier = modifier,
+        bottomBar = {
+            NavigationBar {
+                val screens = listOf(Screen.Home, Screen.News, Screen.Medicine, Screen.Appointments, Screen.MedicalCentres, Screen.Profile)
+                screens.forEach { screen ->
+                    NavigationBarItem(
+                        icon = { Icon(screen.icon, contentDescription = screen.title) },
+                        label = { Text(screen.title) },
+                        selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                        onClick = {
+                            navController.navigate(screen.route) {
+                                // Pop up to the start destination of the graph to
+                                // avoid building up a large stack of destinations
+                                popUpTo(navController.graph.startDestinationId) {
+                                    saveState = true
+                                }
+                                // Avoid multiple copies of the same destination when
+                                // reselecting the same item
+                                launchSingleTop = true
+                                // Restore state when reselecting a previously selected item
+                                restoreState = true
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    ) { paddingValues ->
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = Screen.Home.route,
+                modifier = Modifier.fillMaxSize()
+            ) {
+            composable(Screen.Home.route) {
+                HomeScreen(
+                    newsViewModel = newsViewModel,
+                    medicationViewModel = medicationViewModel,
+                    appointmentViewModel = appointmentViewModel,
+                    waterTrackerViewModel = waterTrackerViewModel,
+                    userName = currentUser?.fullName,
+                    userAllergies = currentUser?.allergies,
+                    onNavigateToNews = {
+                        navController.navigate(Screen.News.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onNavigateToMedicine = {
+                        navController.navigate(Screen.Medicine.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onNavigateToAppointments = {
+                        navController.navigate(Screen.Appointments.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
+            }
+            composable(Screen.News.route) {
+                NewsScreen(viewModel = newsViewModel)
+            }
+            composable(Screen.Medicine.route) {
+                MedicationsScreen(
+                    viewModel = medicationViewModel,
+                    onAddMedication = { navController.navigate(Screen.AddMedicine.route) }
+                )
+            }
+            composable(Screen.AddMedicine.route) {
+                AddMedicationScreen(
+                    viewModel = medicationViewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Screen.Appointments.route) {
+                AppointmentsScreen(
+                    viewModel = appointmentViewModel,
+                    onAddAppointment = { navController.navigate(Screen.AddAppointment.route) }
+                )
+            }
+            composable(Screen.AddAppointment.route) {
+                AddAppointmentScreen(
+                    viewModel = appointmentViewModel,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(Screen.MedicalCentres.route) {
+                MedicalCentresMapScreen(viewModel = medicalCentresViewModel)
+            }
+            composable(Screen.Profile.route) {
+                ProfileScreen(
+                    viewModel = authViewModel,
+                    onNavigateToSettings = { navController.navigate(Screen.EditProfile.route) },
+                    onLoggedOut = { authViewModel.logout() }
+                )
+            }
+            composable(Screen.EditProfile.route) {
+                EditProfileScreen(
+                    viewModel = authViewModel,
+                    onBack = { navController.popBackStack() },
+                    onLoggedOut = { authViewModel.logout() }
+                )
+            }
+            }
+            EmergencyFab(
+                currentUser = currentUser,
+                containerWidth = maxWidth,
+                containerHeight = maxHeight,
+                modifier = Modifier.align(Alignment.BottomStart)
+            )
+        }
+    }
+}
