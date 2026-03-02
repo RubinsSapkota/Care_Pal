@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.carepal.data.model.Appointment
+import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.ui.viewmodel.AppointmentViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -42,7 +43,7 @@ fun AddAppointmentScreen(
             TopAppBar(
                 title = { Text("Add appointment", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.minimumTouchTarget()) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 },

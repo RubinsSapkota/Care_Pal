@@ -19,20 +19,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.example.carepal.ui.theme.minimumTouchTarget
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.carepal.data.model.UserProfile
+import com.example.carepal.data.preferences.AccessibilityPreferences
+import com.example.carepal.ui.util.TextToSpeechHelper
 
-private val FabSize = 56.dp
+private val FabSize = 64.dp
 private val FabMargin = 16.dp
 
 @Composable
@@ -40,6 +47,8 @@ fun EmergencyFab(
     currentUser: UserProfile?,
     containerWidth: Dp,
     containerHeight: Dp,
+    accessibilityPrefs: AccessibilityPreferences,
+    ttsHelper: TextToSpeechHelper,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -60,6 +69,8 @@ fun EmergencyFab(
         onClick = { showDialog = true },
         modifier = modifier
             .size(FabSize)
+            .minimumTouchTarget()
+            .semantics { contentDescription = "Emergency call. Double tap to open options. Drag to move." }
             .offset(offsetX, offsetY)
             .pointerInput(Unit) {
                 detectDragGestures { change, dragAmount ->
@@ -74,17 +85,26 @@ fun EmergencyFab(
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         shape = CircleShape
     ) {
-        Icon(Icons.Default.Call, contentDescription = "Emergency – drag to move")
+        Icon(Icons.Default.Call, contentDescription = null)
     }
 
+    val ttsEnabled by accessibilityPrefs.ttsEnabled.collectAsState()
     if (showDialog) {
+        LaunchedEffect(Unit) {
+            if (ttsEnabled) {
+                val contactName = currentUser?.emergencyContactName ?: "your contact"
+                ttsHelper.speak(
+                    "Emergency. Choose: Call emergency services 000, or call $contactName. "
+                )
+            }
+        }
         AlertDialog(
             onDismissRequest = { showDialog = false },
-            title = { Text("Emergency call (Australia)") },
+            title = { Text("Emergency call") },
             text = {
                 Column {
                     Text(
-                        "Call emergency services or your emergency contact.",
+                        "Choose who to call. Emergency services (000) or your saved emergency contact.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(Modifier.height(20.dp))
@@ -93,9 +113,9 @@ fun EmergencyFab(
                             dial("000")
                             showDialog = false
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().minimumTouchTarget()
                     ) {
-                        Text("Emergency services (000)")
+                        Text("Call emergency services (000)")
                     }
                     Spacer(Modifier.height(12.dp))
                     val contactPhone = currentUser?.emergencyContactPhone
@@ -106,7 +126,7 @@ fun EmergencyFab(
                                 dial(contactPhone)
                                 showDialog = false
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().minimumTouchTarget()
                         ) {
                             Text("Call $contactName")
                         }
@@ -120,7 +140,7 @@ fun EmergencyFab(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showDialog = false }) {
+                TextButton(onClick = { showDialog = false }, modifier = Modifier.minimumTouchTarget()) {
                     Text("Cancel")
                 }
             }

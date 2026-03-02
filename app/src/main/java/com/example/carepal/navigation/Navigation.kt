@@ -37,12 +37,15 @@ import com.example.carepal.ui.screen.EditProfileScreen
 import com.example.carepal.ui.screen.LoginScreen
 import com.example.carepal.ui.screen.MedicalCentresMapScreen
 import com.example.carepal.ui.screen.ProfileScreen
+import com.example.carepal.ui.screen.SettingsScreen
 import com.example.carepal.ui.screen.SignupScreen
 import com.example.carepal.ui.viewmodel.AppointmentViewModel
 import com.example.carepal.ui.viewmodel.AuthViewModel
+import com.example.carepal.ui.theme.CarePalTheme
 import com.example.carepal.ui.viewmodel.MedicalCentresViewModel
 import com.example.carepal.ui.viewmodel.MedicationViewModel
 import com.example.carepal.ui.viewmodel.NewsViewModel
+import com.example.carepal.ui.util.VoiceCommand
 import com.example.carepal.ui.viewmodel.WaterTrackerViewModel
 
 sealed class Screen(val route: String, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
@@ -57,6 +60,7 @@ sealed class Screen(val route: String, val title: String, val icon: androidx.com
     object AddAppointment : Screen("add_appointment", "Add appointment", Icons.Default.CalendarToday)
     object Profile : Screen("profile", "Profile", Icons.Default.Person)
     object MedicalCentres : Screen("medical_centres", "Medical Centres", Icons.Default.LocationOn)
+    object Settings : Screen("settings", "Accessibility", Icons.Default.Person)
 }
 
 @Composable
@@ -67,9 +71,19 @@ fun MainNavigation(
     appointmentViewModel: AppointmentViewModel,
     waterTrackerViewModel: WaterTrackerViewModel,
     medicalCentresViewModel: MedicalCentresViewModel,
+    accessibilityPrefs: com.example.carepal.data.preferences.AccessibilityPreferences,
+    ttsHelper: com.example.carepal.ui.util.TextToSpeechHelper,
     modifier: Modifier = Modifier
 ) {
+    val highContrast by accessibilityPrefs.highContrast.collectAsState()
+    val fontScale by accessibilityPrefs.fontScale.collectAsState()
     val currentUser by authViewModel.currentUser.collectAsState()
+    val darkTheme = androidx.compose.foundation.isSystemInDarkTheme()
+    CarePalTheme(
+        darkTheme = darkTheme,
+        highContrast = highContrast,
+        fontScale = fontScale.scale
+    ) {
     if (currentUser != null) {
         val navController = rememberNavController()
         ScaffoldWithBottomBar(
@@ -80,6 +94,8 @@ fun MainNavigation(
             appointmentViewModel = appointmentViewModel,
             waterTrackerViewModel = waterTrackerViewModel,
             medicalCentresViewModel = medicalCentresViewModel,
+            accessibilityPrefs = accessibilityPrefs,
+            ttsHelper = ttsHelper,
             modifier = modifier
         )
     } else {
@@ -105,6 +121,7 @@ fun MainNavigation(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -116,6 +133,8 @@ fun ScaffoldWithBottomBar(
     appointmentViewModel: AppointmentViewModel,
     waterTrackerViewModel: WaterTrackerViewModel,
     medicalCentresViewModel: MedicalCentresViewModel,
+    accessibilityPrefs: com.example.carepal.data.preferences.AccessibilityPreferences,
+    ttsHelper: com.example.carepal.ui.util.TextToSpeechHelper,
     modifier: Modifier = Modifier
 ) {
     val currentUser by authViewModel.currentUser.collectAsState()
@@ -169,6 +188,8 @@ fun ScaffoldWithBottomBar(
                     waterTrackerViewModel = waterTrackerViewModel,
                     userName = currentUser?.fullName,
                     userAllergies = currentUser?.allergies,
+                    accessibilityPrefs = accessibilityPrefs,
+                    ttsHelper = ttsHelper,
                     onNavigateToNews = {
                         navController.navigate(Screen.News.route) {
                             popUpTo(navController.graph.startDestinationId) { saveState = true }
@@ -225,8 +246,33 @@ fun ScaffoldWithBottomBar(
             composable(Screen.Profile.route) {
                 ProfileScreen(
                     viewModel = authViewModel,
-                    onNavigateToSettings = { navController.navigate(Screen.EditProfile.route) },
+                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
                     onLoggedOut = { authViewModel.logout() }
+                )
+            }
+            composable(Screen.Settings.route) {
+                SettingsScreen(
+                    accessibilityPrefs = accessibilityPrefs,
+                    onBack = { navController.popBackStack() },
+                    onEditProfile = { navController.navigate(Screen.EditProfile.route) },
+                    onVoiceCommand = { cmd ->
+                        when (cmd) {
+                            is VoiceCommand.AddMedicine -> navController.navigate(Screen.AddMedicine.route) {
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                launchSingleTop = true
+                            }
+                            is VoiceCommand.NextAppointment -> navController.navigate(Screen.Appointments.route) {
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                launchSingleTop = true
+                            }
+                            is VoiceCommand.CallEmergency -> { /* Emergency FAB is global; user can tap it */ }
+                            is VoiceCommand.FindHospital -> navController.navigate(Screen.MedicalCentres.route) {
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                launchSingleTop = true
+                            }
+                            else -> {}
+                        }
+                    }
                 )
             }
             composable(Screen.EditProfile.route) {
@@ -241,6 +287,8 @@ fun ScaffoldWithBottomBar(
                 currentUser = currentUser,
                 containerWidth = maxWidth,
                 containerHeight = maxHeight,
+                accessibilityPrefs = accessibilityPrefs,
+                ttsHelper = ttsHelper,
                 modifier = Modifier.align(Alignment.BottomStart)
             )
         }

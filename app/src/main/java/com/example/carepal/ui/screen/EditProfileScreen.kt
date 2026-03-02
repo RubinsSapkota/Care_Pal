@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.data.model.UserProfile
 import androidx.compose.foundation.shape.RoundedCornerShape
 
@@ -54,7 +55,7 @@ fun EditProfileScreen(
             TopAppBar(
                 title = { Text("Edit profile", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.minimumTouchTarget()) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
@@ -120,6 +121,7 @@ fun EditProfileScreen(
                     val updated = UserProfile(
                         email = user.email,
                         passwordHash = user.passwordHash,
+                        uid = user.uid,
                         fullName = fullName.trim(),
                         dateOfBirth = dateOfBirth.takeIf { it.isNotBlank() },
                         bloodType = bloodType.takeIf { it.isNotBlank() },

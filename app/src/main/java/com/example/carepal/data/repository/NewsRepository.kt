@@ -11,7 +11,7 @@ class NewsRepository {
         return try {
             val response = apiService.getMedicalNews(apiKey = RetrofitClient.API_KEY)
             if (response.status == "ok") {
-                Result.success(response.articles)
+                Result.success(response.articles ?: emptyList())
             } else {
                 Result.failure(Exception("API returned error status: ${response.status}"))
             }

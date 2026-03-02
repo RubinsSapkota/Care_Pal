@@ -11,7 +11,7 @@ import com.example.carepal.data.model.UserProfile
 
 @Database(
     entities = [Medication::class, Appointment::class, UserProfile::class],
-    version = 3,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(TimeListConverter::class)

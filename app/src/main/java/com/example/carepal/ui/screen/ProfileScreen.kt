@@ -19,6 +19,7 @@ import com.example.carepal.ui.theme.SoftBlue
 import com.example.carepal.ui.theme.SoftCoral
 import com.example.carepal.ui.theme.SoftGreen
 import com.example.carepal.ui.theme.SoftLavender
+import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.ui.theme.SoftMint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -47,7 +48,7 @@ fun ProfileScreen(
             TopAppBar(
                 title = { Text("Profile", fontWeight = FontWeight.SemiBold) },
                 actions = {
-                    IconButton(onClick = onNavigateToSettings) {
+                    IconButton(onClick = onNavigateToSettings, modifier = Modifier.minimumTouchTarget()) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
@@ -96,7 +97,8 @@ fun ProfileScreen(
                 onClick = { viewModel.logout(); onLoggedOut() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(24.dp)
+                    .minimumTouchTarget(),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text("Log out")

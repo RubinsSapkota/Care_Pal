@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.carepal.ui.theme.SoftAmber
+import com.example.carepal.ui.theme.accessibilityHeading
+import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.ui.theme.SoftBlue
 import com.example.carepal.ui.theme.SoftCoral
 import com.example.carepal.ui.theme.SoftGreen
@@ -32,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +52,8 @@ import coil.request.ImageRequest
 import com.example.carepal.data.model.Appointment
 import com.example.carepal.data.model.Medication
 import com.example.carepal.data.model.NewsArticle
+import com.example.carepal.data.preferences.AccessibilityPreferences
+import com.example.carepal.ui.util.TextToSpeechHelper
 import com.example.carepal.ui.viewmodel.AppointmentViewModel
 import com.example.carepal.ui.viewmodel.MedicationViewModel
 import com.example.carepal.ui.viewmodel.NewsViewModel
@@ -79,7 +84,7 @@ private fun SectionHeader(title: String, icon: ImageVector, iconTint: androidx.c
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionIcon(icon = icon, tint = iconTint)
-            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.accessibilityHeading())
         }
         action()
     }
@@ -94,6 +99,8 @@ fun HomeScreen(
     waterTrackerViewModel: WaterTrackerViewModel,
     userName: String? = null,
     userAllergies: String? = null,
+    accessibilityPrefs: AccessibilityPreferences,
+    ttsHelper: TextToSpeechHelper,
     onNavigateToNews: () -> Unit,
     onNavigateToMedicine: () -> Unit,
     onNavigateToAppointments: () -> Unit,
@@ -103,7 +110,30 @@ fun HomeScreen(
     val medicationUiState by medicationViewModel.uiState.collectAsState()
     val appointmentUiState by appointmentViewModel.uiState.collectAsState()
     val waterGlassCount by waterTrackerViewModel.glassCount.collectAsState()
+    val ttsEnabled by accessibilityPrefs.ttsEnabled.collectAsState()
     LaunchedEffect(Unit) { waterTrackerViewModel.refreshIfNewDay() }
+
+    LaunchedEffect(ttsEnabled, medicationUiState.upcomingMedications, appointmentUiState.appointments) {
+        if (!ttsEnabled) return@LaunchedEffect
+        delay(600)
+        val name = userName?.takeIf { it.isNotBlank() } ?: "User"
+        val parts = mutableListOf<String>()
+        parts.add("Hi $name. ")
+        if (medicationUiState.upcomingMedications.isNotEmpty()) {
+            val meds = medicationUiState.upcomingMedications.take(3).joinToString(". ") { m ->
+                "${m.name} ${m.dosage} at ${m.times.firstOrNull() ?: ""}"
+            }
+            parts.add("Upcoming medicine: $meds. ")
+        }
+        val nextAppointment = appointmentUiState.appointments
+            .filter { it.dateTimeMillis > System.currentTimeMillis() }
+            .minByOrNull { it.dateTimeMillis }
+        if (nextAppointment != null) {
+            val dateStr = java.text.SimpleDateFormat("EEEE, MMM d 'at' h a", Locale.getDefault()).format(java.util.Date(nextAppointment.dateTimeMillis))
+            parts.add("Next appointment: ${nextAppointment.doctorName} on $dateStr. ")
+        }
+        if (parts.size > 1) ttsHelper.speak(parts.joinToString(""))
+    }
     
     Scaffold(
         modifier = modifier,
@@ -399,8 +429,9 @@ fun NewsSnapshotCard(article: NewsArticle) {
             .width(280.dp)
             .height(320.dp)
             .clickable {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(article.url))
-                context.startActivity(intent)
+                article.url?.takeIf { it.isNotBlank() }?.let { url ->
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
             },
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         shape = RoundedCornerShape(CardRadius)
@@ -417,7 +448,7 @@ fun NewsSnapshotCard(article: NewsArticle) {
                             .crossfade(true)
                             .build()
                     ),
-                    contentDescription = article.title,
+                    contentDescription = article.displayTitle(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(160.dp)
@@ -448,7 +479,7 @@ fun NewsSnapshotCard(article: NewsArticle) {
             ) {
                 // Title
                 Text(
-                    text = article.title,
+                    text = article.displayTitle(),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 3,
@@ -465,7 +496,7 @@ fun NewsSnapshotCard(article: NewsArticle) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = article.source.name,
+                        text = article.source?.displayName() ?: "Unknown",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium
@@ -615,16 +646,18 @@ fun WaterIntakeCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FilledIconButton(
                         onClick = onRemoveGlass,
-                        enabled = currentGlasses > 0
+                        enabled = currentGlasses > 0,
+                        modifier = Modifier.minimumTouchTarget()
                     ) {
-                        Icon(Icons.Default.Remove, contentDescription = "Remove glass")
+                        Icon(Icons.Default.Remove, contentDescription = "Remove one glass of water")
                     }
                     Spacer(Modifier.width(8.dp))
                     FilledIconButton(
                         onClick = onAddGlass,
-                        enabled = currentGlasses < goalGlasses
+                        enabled = currentGlasses < goalGlasses,
+                        modifier = Modifier.minimumTouchTarget()
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add glass")
+                        Icon(Icons.Default.Add, contentDescription = "Add one glass of water")
                     }
                 }
             }

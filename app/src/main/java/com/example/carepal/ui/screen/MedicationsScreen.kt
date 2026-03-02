@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.carepal.data.model.Medication
+import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.ui.viewmodel.MedicationViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,7 +41,10 @@ fun MedicationsScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddMedication) {
+            FloatingActionButton(
+                onClick = onAddMedication,
+                modifier = Modifier.minimumTouchTarget()
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "Add medicine")
             }
         }
@@ -128,10 +132,10 @@ fun MedicationCard(
                     fontWeight = FontWeight.Medium
                 )
             }
-            IconButton(onClick = onDelete) {
+            IconButton(onClick = onDelete, modifier = Modifier.minimumTouchTarget()) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = "Delete medication",
                     tint = MaterialTheme.colorScheme.error
                 )
             }

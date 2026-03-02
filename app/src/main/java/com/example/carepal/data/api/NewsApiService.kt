@@ -5,11 +5,15 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 
 interface NewsApiService {
-    @GET("everything")
+    /**
+     * Uses top-headlines (free tier) with health category.
+     * The "everything" endpoint is restricted on free NewsAPI keys.
+     */
+    @GET("top-headlines")
     suspend fun getMedicalNews(
-        @Query("q") query: String = "medical OR health OR medicine",
-        @Query("language") language: String = "en",
-        @Query("sortBy") sortBy: String = "publishedAt",
+        @Query("category") category: String = "health",
+        @Query("country") country: String = "us",
+        @Query("pageSize") pageSize: Int = 20,
         @Query("apiKey") apiKey: String
     ): NewsResponse
 }

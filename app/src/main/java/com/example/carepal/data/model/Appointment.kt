@@ -7,6 +7,8 @@ import androidx.room.PrimaryKey
 data class Appointment(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    /** Firestore document id when synced from Firebase; null for Room-only. */
+    val firestoreId: String? = null,
     val doctorName: String,
     val dateTimeMillis: Long,
     val notes: String? = null,

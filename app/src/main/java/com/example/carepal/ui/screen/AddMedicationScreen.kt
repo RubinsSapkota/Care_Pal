@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.carepal.data.model.Medication
+import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.ui.viewmodel.MedicationViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,7 +33,7 @@ fun AddMedicationScreen(
             TopAppBar(
                 title = { Text("Add medicine", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.minimumTouchTarget()) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 },

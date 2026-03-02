@@ -1,5 +1,7 @@
 package com.example.carepal.ui.theme
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 // Base palette
@@ -24,3 +26,57 @@ val SoftSlate = Color(0xFF8E9AAF)
 val SurfaceLight = Color(0xFFF8F9FC)
 val CardLight = Color(0xFFFFFFFF)
 val OutlineLight = Color(0xFFE8EAEF)
+
+// High contrast (accessibility)
+private val HighContrastLightBg = Color(0xFFFFFFFF)
+private val HighContrastLightSurface = Color(0xFFF5F5F5)
+private val HighContrastLightOn = Color(0xFF000000)
+private val HighContrastLightOutline = Color(0xFF000000)
+private val HighContrastDarkBg = Color(0xFF000000)
+private val HighContrastDarkSurface = Color(0xFF1A1A1A)
+private val HighContrastDarkOn = Color(0xFFFFFFFF)
+private val HighContrastDarkOutline = Color(0xFFFFFFFF)
+
+val HighContrastLightColorScheme = lightColorScheme(
+    primary = Color(0xFF0066CC),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFCCE0FF),
+    onPrimaryContainer = HighContrastLightOn,
+    secondary = Color(0xFF006D32),
+    onSecondary = Color.White,
+    tertiary = Color(0xFFB71C1C),
+    onTertiary = Color.White,
+    background = HighContrastLightBg,
+    onBackground = HighContrastLightOn,
+    surface = HighContrastLightSurface,
+    onSurface = HighContrastLightOn,
+    surfaceVariant = HighContrastLightSurface,
+    onSurfaceVariant = HighContrastLightOn,
+    outline = HighContrastLightOutline,
+    error = Color(0xFFB71C1C),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = HighContrastLightOn
+)
+
+val HighContrastDarkColorScheme = darkColorScheme(
+    primary = Color(0xFF99CCFF),
+    onPrimary = HighContrastDarkOn,
+    primaryContainer = Color(0xFF004A77),
+    onPrimaryContainer = Color(0xFFE3F2FF),
+    secondary = Color(0xFF7DD99E),
+    onSecondary = HighContrastDarkOn,
+    tertiary = Color(0xFFFFB4AB),
+    onTertiary = HighContrastDarkOn,
+    background = HighContrastDarkBg,
+    onBackground = HighContrastDarkOn,
+    surface = HighContrastDarkSurface,
+    onSurface = HighContrastDarkOn,
+    surfaceVariant = HighContrastDarkSurface,
+    onSurfaceVariant = HighContrastDarkOn,
+    outline = HighContrastDarkOutline,
+    error = Color(0xFFFFB4AB),
+    onError = HighContrastDarkOn,
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6)
+)

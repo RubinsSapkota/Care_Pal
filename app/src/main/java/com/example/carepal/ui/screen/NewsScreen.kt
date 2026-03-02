@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.example.carepal.data.model.NewsArticle
+import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.ui.viewmodel.NewsViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -52,11 +53,11 @@ fun NewsScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { viewModel.refreshNews() },
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(16.dp).minimumTouchTarget()
             ) {
                 Icon(
                     imageVector = Icons.Filled.Refresh,
-                    contentDescription = "Refresh"
+                    contentDescription = "Refresh medical news"
                 )
             }
         }
@@ -124,8 +125,9 @@ fun NewsArticleItem(article: NewsArticle) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(article.url))
-                context.startActivity(intent)
+                article.url?.takeIf { it.isNotBlank() }?.let { url ->
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
             },
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         shape = RoundedCornerShape(12.dp)
@@ -142,7 +144,7 @@ fun NewsArticleItem(article: NewsArticle) {
                             .crossfade(true)
                             .build()
                     ),
-                    contentDescription = article.title,
+                    contentDescription = article.displayTitle(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(200.dp)
@@ -154,7 +156,7 @@ fun NewsArticleItem(article: NewsArticle) {
             
             // Title
             Text(
-                text = article.title,
+                text = article.displayTitle(),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.fillMaxWidth()
@@ -181,7 +183,7 @@ fun NewsArticleItem(article: NewsArticle) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = article.source.name,
+                    text = article.source?.displayName() ?: "Unknown",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium

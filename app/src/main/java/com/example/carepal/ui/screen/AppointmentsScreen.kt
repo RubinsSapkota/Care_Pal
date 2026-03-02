@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.carepal.data.model.Appointment
+import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.ui.viewmodel.AppointmentViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -42,7 +43,10 @@ fun AppointmentsScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddAppointment) {
+            FloatingActionButton(
+                onClick = onAddAppointment,
+                modifier = Modifier.minimumTouchTarget()
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "Add appointment")
             }
         }
@@ -152,10 +156,10 @@ fun AppointmentCard(
                     }
                 }
             }
-            IconButton(onClick = onDelete) {
+            IconButton(onClick = onDelete, modifier = Modifier.minimumTouchTarget()) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = "Delete appointment",
                     tint = MaterialTheme.colorScheme.error
                 )
             }

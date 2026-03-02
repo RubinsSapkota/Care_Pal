@@ -27,6 +27,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.carepal.R
 import com.example.carepal.ui.theme.SoftBlue
+import com.example.carepal.ui.theme.accessibilityHeading
+import com.example.carepal.ui.theme.minimumTouchTarget
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +107,8 @@ fun LoginScreen(
                         "Welcome back",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.accessibilityHeading()
                     )
                     Text(
                         "Sign in to continue",
@@ -138,7 +141,10 @@ fun LoginScreen(
                             Icon(Icons.Default.Lock, contentDescription = null, tint = SoftBlue)
                         },
                         trailingIcon = {
-                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            IconButton(
+                                onClick = { passwordVisible = !passwordVisible },
+                                modifier = Modifier.minimumTouchTarget()
+                            ) {
                                 Icon(
                                     if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                     contentDescription = if (passwordVisible) "Hide password" else "Show password"

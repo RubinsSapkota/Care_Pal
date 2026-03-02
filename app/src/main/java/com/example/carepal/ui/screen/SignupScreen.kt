@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.carepal.R
 import com.example.carepal.data.model.UserProfile
 import com.example.carepal.ui.theme.SoftGreen
+import com.example.carepal.ui.theme.minimumTouchTarget
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,7 +68,7 @@ fun SignupScreen(
             TopAppBar(
                 title = { Text("Create account", fontWeight = FontWeight.SemiBold, color = Color.White) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.minimumTouchTarget()) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
                 },

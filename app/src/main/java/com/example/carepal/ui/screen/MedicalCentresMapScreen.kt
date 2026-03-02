@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.carepal.data.model.AccessibilityFilters
 import com.example.carepal.data.model.MedicalCentre
+import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.ui.viewmodel.MedicalCentresViewModel
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -148,7 +149,8 @@ fun MedicalCentresMapScreen(
                 FloatingActionButton(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(16.dp),
+                        .padding(16.dp)
+                        .minimumTouchTarget(),
                     onClick = {
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                             getLastLocation(context) { lat, lng ->
@@ -165,7 +167,7 @@ fun MedicalCentresMapScreen(
                         }
                     }
                 ) {
-                    Icon(Icons.Default.MyLocation, contentDescription = "My location")
+                    Icon(Icons.Default.MyLocation, contentDescription = "Centre map on my location")
                 }
             }
             // Selected centre bottom card

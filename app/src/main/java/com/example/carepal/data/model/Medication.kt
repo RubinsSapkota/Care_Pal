@@ -7,6 +7,8 @@ import androidx.room.PrimaryKey
 data class Medication(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    /** Firestore document id when synced from Firebase; null for Room-only. */
+    val firestoreId: String? = null,
     val name: String,
     val dosage: String,
     val times: List<String> // e.g. ["08:00", "14:00", "20:00"]

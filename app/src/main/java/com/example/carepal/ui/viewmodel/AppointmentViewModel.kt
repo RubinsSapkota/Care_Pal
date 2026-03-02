@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.carepal.data.database.MedicationDatabase
 import com.example.carepal.data.model.Appointment
 import com.example.carepal.data.repository.AppointmentRepository
+import com.example.carepal.data.repository.FirestoreAppointmentRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -17,8 +19,11 @@ data class AppointmentUiState(
     val upcomingAppointments: List<Appointment> = emptyList()
 )
 
-class AppointmentViewModel(application: Application) : AndroidViewModel(application) {
-    private val repo = AppointmentRepository(
+class AppointmentViewModel(
+    application: Application,
+    private val authViewModel: AuthViewModel
+) : AndroidViewModel(application) {
+    private val roomRepo = AppointmentRepository(
         MedicationDatabase.getInstance(application).appointmentDao()
     )
 
@@ -27,7 +32,13 @@ class AppointmentViewModel(application: Application) : AndroidViewModel(applicat
 
     init {
         viewModelScope.launch {
-            repo.getAll().map { list ->
+            authViewModel.currentUser.flatMapLatest { user ->
+                if (user?.uid != null) {
+                    FirestoreAppointmentRepository(user.uid).getAll()
+                } else {
+                    roomRepo.getAll()
+                }
+            }.map { list ->
                 AppointmentUiState(
                     appointments = list,
                     upcomingAppointments = list.filter { it.isUpcoming(withinHours = 48) }
@@ -37,10 +48,24 @@ class AppointmentViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun addAppointment(appointment: Appointment) {
-        viewModelScope.launch { repo.insert(appointment) }
+        viewModelScope.launch {
+            val user = authViewModel.currentUser.value
+            if (user?.uid != null) {
+                FirestoreAppointmentRepository(user.uid).insert(appointment)
+            } else {
+                roomRepo.insert(appointment)
+            }
+        }
     }
 
     fun deleteAppointment(appointment: Appointment) {
-        viewModelScope.launch { repo.delete(appointment) }
+        viewModelScope.launch {
+            val user = authViewModel.currentUser.value
+            if (user?.uid != null && appointment.firestoreId != null) {
+                FirestoreAppointmentRepository(user.uid).delete(appointment)
+            } else {
+                roomRepo.delete(appointment)
+            }
+        }
     }
 }
