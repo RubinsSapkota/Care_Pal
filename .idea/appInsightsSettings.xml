@@ -8,10 +8,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="PLACEHOLDER" />
-                  <option name="mobileSdkAppId" value="" />
-                  <option name="projectId" value="" />
-                  <option name="projectNumber" value="" />
+                  <option name="appId" value="com.example.carepal" />
+                  <option name="mobileSdkAppId" value="1:261783196143:android:35ca5634375a945f13a61a" />
+                  <option name="projectId" value="carepal-4c609" />
+                  <option name="projectNumber" value="261783196143" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />

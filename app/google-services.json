@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "261783196143",
+    "project_id": "carepal-4c609",
+    "storage_bucket": "carepal-4c609.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:261783196143:android:35ca5634375a945f13a61a",
+        "android_client_info": {
+          "package_name": "com.example.carepal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBe09i77vBTPE5BIO1SN8QPn-Qobt9kywA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
