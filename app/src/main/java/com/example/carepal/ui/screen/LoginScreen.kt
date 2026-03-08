@@ -176,7 +176,12 @@ fun LoginScreen(
                             viewModel.login(email.trim(), password) { result ->
                                 isLoading = false
                                 result.onSuccess { onLoginSuccess() }
-                                    .onFailure { error = it.message }
+                                    .onFailure { e ->
+                                        error = if (e.message == "NO_INTERNET")
+                                            "No internet connection. Please turn on Wi‑Fi or mobile data and try again."
+                                        else
+                                            (e.message ?: "Login failed")
+                                    }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),

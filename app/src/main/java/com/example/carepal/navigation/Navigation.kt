@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,11 +17,13 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import com.example.carepal.ui.components.AiFab
 import com.example.carepal.ui.components.EmergencyFab
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -28,6 +31,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.carepal.ui.screen.AddAppointmentScreen
+import com.example.carepal.ui.screen.ChatScreen
 import com.example.carepal.ui.screen.AddMedicationScreen
 import com.example.carepal.ui.screen.AppointmentsScreen
 import com.example.carepal.ui.screen.HomeScreen
@@ -40,6 +44,7 @@ import com.example.carepal.ui.screen.ProfileScreen
 import com.example.carepal.ui.screen.SettingsScreen
 import com.example.carepal.ui.screen.SignupScreen
 import com.example.carepal.ui.viewmodel.AppointmentViewModel
+import com.example.carepal.ui.viewmodel.ChatViewModel
 import com.example.carepal.ui.viewmodel.AuthViewModel
 import com.example.carepal.ui.theme.CarePalTheme
 import com.example.carepal.ui.viewmodel.MedicalCentresViewModel
@@ -48,6 +53,12 @@ import com.example.carepal.ui.viewmodel.NewsViewModel
 import com.example.carepal.ui.util.VoiceCommand
 import com.example.carepal.ui.viewmodel.WaterTrackerViewModel
 
+/**
+ * I use this to define every screen in my app. Each screen has:
+ * - route: the “address” we use when navigating (e.g. "home", "chat").
+ * - title: what to show in the bottom bar.
+ * - icon: the little picture next to the title.
+ */
 sealed class Screen(val route: String, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     object Login : Screen("login", "Login", Icons.Default.Person)
     object SignUp : Screen("signup", "Sign up", Icons.Default.Person)
@@ -61,8 +72,15 @@ sealed class Screen(val route: String, val title: String, val icon: androidx.com
     object Profile : Screen("profile", "Profile", Icons.Default.Person)
     object MedicalCentres : Screen("medical_centres", "Medical Centres", Icons.Default.LocationOn)
     object Settings : Screen("settings", "Accessibility", Icons.Default.Person)
+    object Chat : Screen("chat", "Ask AI", Icons.Default.Chat)
 }
 
+/**
+ * This is the root of my navigation. It decides: are you logged in or not?
+ * - If not logged in: I show the login/signup screens.
+ * - If logged in: I show the main app (home, medicine, appointments, etc.) with the bottom bar.
+ * I wrap everything in CarePalTheme so the colours and text size follow the user’s accessibility settings.
+ */
 @Composable
 fun MainNavigation(
     authViewModel: AuthViewModel,
@@ -71,19 +89,23 @@ fun MainNavigation(
     appointmentViewModel: AppointmentViewModel,
     waterTrackerViewModel: WaterTrackerViewModel,
     medicalCentresViewModel: MedicalCentresViewModel,
+    chatViewModel: ChatViewModel,
     accessibilityPrefs: com.example.carepal.data.preferences.AccessibilityPreferences,
     ttsHelper: com.example.carepal.ui.util.TextToSpeechHelper,
     modifier: Modifier = Modifier
 ) {
+    // I read the user’s theme choices so the whole app can use them.
     val highContrast by accessibilityPrefs.highContrast.collectAsState()
     val fontScale by accessibilityPrefs.fontScale.collectAsState()
     val currentUser by authViewModel.currentUser.collectAsState()
     val darkTheme = androidx.compose.foundation.isSystemInDarkTheme()
+
     CarePalTheme(
         darkTheme = darkTheme,
         highContrast = highContrast,
         fontScale = fontScale.scale
     ) {
+    // Logged in? Show the main app. Not logged in? Show login/signup.
     if (currentUser != null) {
         val navController = rememberNavController()
         ScaffoldWithBottomBar(
@@ -94,11 +116,13 @@ fun MainNavigation(
             appointmentViewModel = appointmentViewModel,
             waterTrackerViewModel = waterTrackerViewModel,
             medicalCentresViewModel = medicalCentresViewModel,
+            chatViewModel = chatViewModel,
             accessibilityPrefs = accessibilityPrefs,
             ttsHelper = ttsHelper,
             modifier = modifier
         )
     } else {
+        // No user yet – show login and signup only.
         val authNavController = rememberNavController()
         NavHost(
             navController = authNavController,
@@ -124,6 +148,13 @@ fun MainNavigation(
     }
 }
 
+/**
+ * This is the main layout after you’re logged in. I draw:
+ * - A bottom bar with tabs: Home, News, Medicine, Appointments, Medical Centres, Profile.
+ * - The big area in the middle where one screen at a time is shown (NavHost).
+ * - The emergency call FAB on the left (always visible).
+ * - The “Ask AI” FAB on the right, but only on the Home screen.
+ */
 @Composable
 fun ScaffoldWithBottomBar(
     navController: NavHostController,
@@ -133,14 +164,16 @@ fun ScaffoldWithBottomBar(
     appointmentViewModel: AppointmentViewModel,
     waterTrackerViewModel: WaterTrackerViewModel,
     medicalCentresViewModel: MedicalCentresViewModel,
+    chatViewModel: ChatViewModel,
     accessibilityPrefs: com.example.carepal.data.preferences.AccessibilityPreferences,
     ttsHelper: com.example.carepal.ui.util.TextToSpeechHelper,
     modifier: Modifier = Modifier
 ) {
     val currentUser by authViewModel.currentUser.collectAsState()
+    // I need to know which screen we’re on so I can show the AI FAB only on Home.
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    
+
     Scaffold(
         modifier = modifier,
         bottomBar = {
@@ -153,15 +186,8 @@ fun ScaffoldWithBottomBar(
                         selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                         onClick = {
                             navController.navigate(screen.route) {
-                                // Pop up to the start destination of the graph to
-                                // avoid building up a large stack of destinations
-                                popUpTo(navController.graph.startDestinationId) {
-                                    saveState = true
-                                }
-                                // Avoid multiple copies of the same destination when
-                                // reselecting the same item
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
                                 launchSingleTop = true
-                                // Restore state when reselecting a previously selected item
                                 restoreState = true
                             }
                         }
@@ -175,12 +201,14 @@ fun ScaffoldWithBottomBar(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            // NavHost: this is where I swap in the right screen based on the route.
             NavHost(
                 navController = navController,
                 startDestination = Screen.Home.route,
                 modifier = Modifier.fillMaxSize()
             ) {
             composable(Screen.Home.route) {
+                // Home gets the user’s name and allergies so we can show a nice welcome and pass them to the AI if needed.
                 HomeScreen(
                     newsViewModel = newsViewModel,
                     medicationViewModel = medicationViewModel,
@@ -210,7 +238,16 @@ fun ScaffoldWithBottomBar(
                             launchSingleTop = true
                             restoreState = true
                         }
+                    },
+                    onNavigateToChat = {
+                        navController.navigate(Screen.Chat.route)
                     }
+                )
+            }
+            composable(Screen.Chat.route) {
+                ChatScreen(
+                    viewModel = chatViewModel,
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(Screen.News.route) {
@@ -251,6 +288,7 @@ fun ScaffoldWithBottomBar(
                 )
             }
             composable(Screen.Settings.route) {
+                // When the user says “add medicine” or “next appointment” from Settings, we navigate to the right screen.
                 SettingsScreen(
                     accessibilityPrefs = accessibilityPrefs,
                     onBack = { navController.popBackStack() },
@@ -265,7 +303,7 @@ fun ScaffoldWithBottomBar(
                                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                                 launchSingleTop = true
                             }
-                            is VoiceCommand.CallEmergency -> { /* Emergency FAB is global; user can tap it */ }
+                            is VoiceCommand.CallEmergency -> { /* Emergency FAB is already on screen; user can tap it */ }
                             is VoiceCommand.FindHospital -> navController.navigate(Screen.MedicalCentres.route) {
                                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                                 launchSingleTop = true
@@ -283,6 +321,7 @@ fun ScaffoldWithBottomBar(
                 )
             }
             }
+            // Big red emergency call button – bottom left, on every main screen.
             EmergencyFab(
                 currentUser = currentUser,
                 containerWidth = maxWidth,
@@ -291,6 +330,15 @@ fun ScaffoldWithBottomBar(
                 ttsHelper = ttsHelper,
                 modifier = Modifier.align(Alignment.BottomStart)
             )
+            // “Ask AI” button – bottom right, only on the Home screen so it doesn’t clutter other tabs.
+            if (currentDestination?.route == Screen.Home.route) {
+                AiFab(
+                    onClick = { navController.navigate(Screen.Chat.route) },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp)
+                )
+            }
         }
     }
 }

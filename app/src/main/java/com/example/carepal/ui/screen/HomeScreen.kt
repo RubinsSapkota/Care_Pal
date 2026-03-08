@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalPharmacy
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
@@ -62,6 +63,7 @@ import com.example.carepal.ui.viewmodel.WaterTrackerViewModel
 private val CardRadius = 20.dp
 private val SectionPadding = 20.dp
 
+/** Small circular icon I use next to section titles (e.g. medicine, calendar). */
 @Composable
 private fun SectionIcon(icon: ImageVector, tint: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
     Surface(
@@ -75,6 +77,7 @@ private fun SectionIcon(icon: ImageVector, tint: androidx.compose.ui.graphics.Co
     }
 }
 
+/** A row with a section title and icon on the left, and an action (e.g. “View all”) on the right. */
 @Composable
 private fun SectionHeader(title: String, icon: ImageVector, iconTint: androidx.compose.ui.graphics.Color, action: @Composable () -> Unit) {
     Row(
@@ -90,6 +93,12 @@ private fun SectionHeader(title: String, icon: ImageVector, iconTint: androidx.c
     }
 }
 
+/**
+ * This is the main Home screen. I show a welcome card, an “Ask CarePal AI” card, then sections for
+ * upcoming medicine, appointments, water intake, and medical news. If “Read aloud” is on in Settings,
+ * I speak a short summary (hi, upcoming meds, next appointment) when the screen loads. Everything
+ * that’s tappable uses minimumTouchTarget() so it’s easy to tap for users with disabilities.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -104,6 +113,7 @@ fun HomeScreen(
     onNavigateToNews: () -> Unit,
     onNavigateToMedicine: () -> Unit,
     onNavigateToAppointments: () -> Unit,
+    onNavigateToChat: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by newsViewModel.uiState.collectAsState()
@@ -113,6 +123,14 @@ fun HomeScreen(
     val ttsEnabled by accessibilityPrefs.ttsEnabled.collectAsState()
     LaunchedEffect(Unit) { waterTrackerViewModel.refreshIfNewDay() }
 
+    /**
+     * When "Read aloud" (TTS) is enabled, speak a short home summary once after the screen loads.
+     * LaunchedEffect runs when any of its keys change (ttsEnabled, upcoming meds, appointments).
+     * Steps: (1) If TTS off, exit. (2) Wait 600ms so the screen is visible. (3) Build a sentence:
+     * "Hi [name]. Upcoming medicine: [up to 3 meds with name, dosage, first time]. Next appointment: [doctor] on [date]."
+     * (4) Only speak if we have more than just "Hi name" (i.e. at least one med or appointment).
+     */
+    // If “Read aloud” is on, I wait a moment then speak: “Hi [name]. Upcoming medicine: … Next appointment: …”
     LaunchedEffect(ttsEnabled, medicationUiState.upcomingMedications, appointmentUiState.appointments) {
         if (!ttsEnabled) return@LaunchedEffect
         delay(600)
@@ -161,7 +179,7 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp)
         ) {
-            // Welcome Section
+            // Top card: “Hi, [name]!” and a short line (allergies reminder or “Stay informed”).
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -194,8 +212,37 @@ fun HomeScreen(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(16.dp))
+            // Tapping this card opens the AI chat.
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onNavigateToChat),
+                colors = CardDefaults.cardColors(containerColor = SoftBlue.copy(alpha = 0.12f)),
+                shape = RoundedCornerShape(CardRadius),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(SectionPadding),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    SectionIcon(icon = Icons.Default.Chat, tint = SoftBlue)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Ask CarePal AI",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Get answers about your meds, appointments & health tips",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(28.dp))
-            // Upcoming medicine
+            // Section: upcoming medicine (or “My medicine” if none upcoming) with “View all” / “Manage”.
             SectionHeader(
                 title = if (medicationUiState.upcomingMedications.isNotEmpty()) "Upcoming medicine" else "My medicine",
                 icon = Icons.Default.LocalPharmacy,

@@ -171,7 +171,12 @@ fun SignupScreen(
                                     viewModel.signUp(profile, password) { result ->
                                         isLoading = false
                                         result.onSuccess { onSignUpSuccess() }
-                                            .onFailure { error = it.message }
+                                            .onFailure { e ->
+                                                error = if (e.message == "NO_INTERNET")
+                                                    "No internet connection. Please turn on Wi‑Fi or mobile data and try again."
+                                                else
+                                                    (e.message ?: "Sign up failed")
+                                            }
                                     }
                                 }
                             }

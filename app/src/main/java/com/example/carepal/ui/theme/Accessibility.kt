@@ -6,14 +6,16 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
 /**
- * Minimum touch target size for accessibility (motor, low vision).
- * Use on IconButton, FAB, and other tappable elements.
- * Material3 reserves at least 48.dp (via LocalMinimumInteractiveComponentSize).
+ * I use this on buttons and icons so the tappable area is at least 48dp x 48dp. That way people with
+ * limited dexterity or vision can tap them easily. I put it on IconButtons, FABs, and any small
+ * clickable thing. Example: IconButton(onClick = { ... }, modifier = Modifier.minimumTouchTarget())
  */
 fun Modifier.minimumTouchTarget(): Modifier =
     this.minimumInteractiveComponentSize()
 
 /**
- * Mark composables as headings for screen reader navigation (e.g. "Upcoming medicine", "Welcome").
+ * I use this on section titles (like “Upcoming medicine” or “Water intake”). It tells the screen reader
+ * that this text is a heading, so users can jump from heading to heading instead of listening to
+ * the whole page. Makes the app much easier to use with TalkBack.
  */
 fun Modifier.accessibilityHeading(): Modifier = this.semantics { heading() }

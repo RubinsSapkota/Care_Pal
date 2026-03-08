@@ -7,7 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,6 +21,22 @@ import com.example.carepal.ui.theme.minimumTouchTarget
 import com.example.carepal.ui.util.VoiceCommand
 import com.example.carepal.ui.util.VoiceCommandHelper
 
+/**
+ * Accessibility settings screen. Shows toggles and options for:
+ * - Read aloud (TTS): when on, the app can speak reminders and summaries.
+ * - High contrast: when on, the app uses high-contrast colors.
+ * - Text size: Small / Medium / Large / Extra large (radio buttons).
+ * - Voice commands: when on, user can say "Add medicine", "Next appointment", etc.; "Try voice command" starts the mic.
+ *
+ * Reached from Profile via the settings (gear) icon. Each change is saved immediately via
+ * accessibilityPrefs setters, and the app theme (CarePalTheme) and TTS/voice logic react because
+ * they collect the same preferences.
+ *
+ * @param accessibilityPrefs Used to read current values (collectAsState) and save new ones (setTtsEnabled, etc.).
+ * @param onBack Called when the user taps the back arrow; typically pops the navigation stack.
+ * @param onEditProfile Called when the user taps "Edit profile"; navigates to the edit profile screen.
+ * @param onVoiceCommand Called when a voice command is recognized (e.g. AddMedicine); the navigation layer uses it to navigate to the right screen.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -31,15 +46,18 @@ fun SettingsScreen(
     onVoiceCommand: (VoiceCommand) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Collect current values so the UI updates when user toggles something
     val ttsEnabled by accessibilityPrefs.ttsEnabled.collectAsState()
     val highContrast by accessibilityPrefs.highContrast.collectAsState()
     val fontScale by accessibilityPrefs.fontScale.collectAsState()
     val voiceCommandsEnabled by accessibilityPrefs.voiceCommandsEnabled.collectAsState()
 
+    // Local state: are we currently listening for voice? any error message to show?
     var listening by remember { mutableStateOf(false) }
     var voiceError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
 
+    // Voice command helper: when user says "add medicine" etc., onCommand is called
     val voiceHelper = remember {
         VoiceCommandHelper(
             context = context,
@@ -53,6 +71,7 @@ fun SettingsScreen(
             }
         )
     }
+    // When we leave this screen, stop the speech recognizer so we don't leak it
     DisposableEffect(Unit) { onDispose { voiceHelper.destroy() } }
 
     Scaffold(
@@ -86,7 +105,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(24.dp))
 
-            // Text-to-Speech
+            // --- Read aloud: app can speak reminders, appointments, emergency info ---
             SettingsSwitchRow(
                 icon = Icons.Default.VolumeUp,
                 title = "Read aloud (Text-to-Speech)",
@@ -96,7 +115,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(16.dp))
 
-            // High contrast
+            // --- High contrast: stronger colors and borders for easier viewing ---
             SettingsSwitchRow(
                 icon = Icons.Default.Contrast,
                 title = "High contrast",
@@ -106,7 +125,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(16.dp))
 
-            // Font size
+            // --- Text size: Small / Medium / Large / Extra large (saved and applied app-wide) ---
             Text(
                 "Text size",
                 style = MaterialTheme.typography.titleMedium,
@@ -132,7 +151,7 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(24.dp))
 
-            // Voice commands
+            // --- Voice commands: say "Add medicine", "Next appointment", etc. ---
             SettingsSwitchRow(
                 icon = Icons.Default.Mic,
                 title = "Voice commands",
@@ -142,6 +161,7 @@ fun SettingsScreen(
             )
             if (voiceCommandsEnabled) {
                 Spacer(Modifier.height(8.dp))
+                // Tap to start microphone; when user speaks, we parse and navigate
                 Button(
                     onClick = {
                         voiceError = null
@@ -164,6 +184,7 @@ fun SettingsScreen(
                 }
             }
             Spacer(Modifier.height(24.dp))
+            // Navigate to Edit Profile (name, emergency contact, etc.)
             OutlinedButton(
                 onClick = onEditProfile,
                 modifier = Modifier.fillMaxWidth().minimumTouchTarget()
@@ -175,6 +196,16 @@ fun SettingsScreen(
     }
 }
 
+/**
+ * A single row for a toggle setting: icon on the left, title and subtitle in the middle, Switch on the right.
+ * Used for "Read aloud", "High contrast", and "Voice commands" so we don't repeat the same layout code.
+ *
+ * @param icon The icon shown on the left (e.g. VolumeUp for TTS).
+ * @param title Main label (e.g. "Read aloud (Text-to-Speech)").
+ * @param subtitle Explanation shown below the title in smaller text.
+ * @param checked Current state of the switch (true = on).
+ * @param onCheckedChange Called when the user toggles the switch; the caller should save the new value and update state.
+ */
 @Composable
 private fun SettingsSwitchRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,

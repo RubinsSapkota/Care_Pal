@@ -4,10 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -39,9 +39,17 @@ import com.example.carepal.data.model.UserProfile
 import com.example.carepal.data.preferences.AccessibilityPreferences
 import com.example.carepal.ui.util.TextToSpeechHelper
 
+// I made the button a bit bigger (64dp) so it’s easy to find and tap in a real emergency.
 private val FabSize = 64.dp
 private val FabMargin = 16.dp
 
+/**
+ * This is the big red emergency call button that floats on the left side of the screen. When you tap it,
+ * I show a dialog: “Call 000” or “Call [your emergency contact]”. I don’t actually dial – I open the phone app
+ * with the number filled in so the user can tap Call themselves. You can also drag the button to move it
+ * so it doesn’t cover something important. If “Read aloud” is on in Settings, I speak the options when
+ * the dialog opens.
+ */
 @Composable
 fun EmergencyFab(
     currentUser: UserProfile?,
@@ -57,11 +65,13 @@ fun EmergencyFab(
     var offsetX by remember { mutableStateOf(FabMargin) }
     var offsetY by remember { mutableStateOf(-FabMargin) }
 
+    /** I open the phone app with this number so the user can tap Call. I use ACTION_DIAL so we don’t call by accident. */
     fun dial(number: String) {
         val intent = Intent(Intent.ACTION_DIAL).apply { data = Uri.parse("tel:$number") }
         context.startActivity(intent)
     }
 
+    // These are the limits for dragging – so the button can’t be dragged off the screen.
     val maxX = (containerWidth - FabSize - FabMargin).coerceAtLeast(0.dp)
     val minY = -(containerHeight - FabSize - FabMargin).coerceAtLeast(0.dp)
 
@@ -90,6 +100,7 @@ fun EmergencyFab(
 
     val ttsEnabled by accessibilityPrefs.ttsEnabled.collectAsState()
     if (showDialog) {
+        // If “Read aloud” is on, I read the two options once when the dialog opens.
         LaunchedEffect(Unit) {
             if (ttsEnabled) {
                 val contactName = currentUser?.emergencyContactName ?: "your contact"

@@ -3,17 +3,21 @@ package com.example.carepal.data.model
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/**
+ * One medication the user is taking. I store it in the database (Room) and optionally sync to Firebase.
+ * times is a list of reminder times in 24h format, e.g. ["08:00", "14:00", "20:00"].
+ */
 @Entity(tableName = "medications")
 data class Medication(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    /** Firestore document id when synced from Firebase; null for Room-only. */
+    /** When we sync to Firebase I store the document id here; otherwise it’s null. */
     val firestoreId: String? = null,
     val name: String,
     val dosage: String,
-    val times: List<String> // e.g. ["08:00", "14:00", "20:00"]
+    val times: List<String>
 ) {
-    /** Next reminder time in ms from epoch, or null if none today. */
+    /** I figure out the next time we should remind the user (today or tomorrow). Returns milliseconds or null. */
     fun getNextReminderTimeMillis(): Long? {
         val now = java.util.Calendar.getInstance()
         val currentMinutes = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
@@ -49,6 +53,7 @@ data class Medication(
         return null
     }
 
+    /** True if the next reminder is in the next [withinHours] hours (so we can show it as “upcoming”). */
     fun isUpcoming(withinHours: Int = 4): Boolean {
         val next = getNextReminderTimeMillis() ?: return false
         val now = System.currentTimeMillis()

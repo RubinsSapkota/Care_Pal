@@ -8,14 +8,33 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Helper for reading aloud medication reminders, appointments, emergency info, and news.
- * Call [speak] when TTS is enabled in preferences. Call [shutdown] when done (e.g. Activity destroy).
+ * Wraps Android's TextToSpeech so the app can read text aloud (e.g. "Time to take Paracetamol").
+ * Used when the user has "Read aloud" enabled in Accessibility settings.
+ * - speak(text): says the given text using the device's default voice.
+ * - shutdown(): call this when the Activity is destroyed so we don't leak the TTS engine.
  */
 class TextToSpeechHelper(private val context: Context) {
 
+    // TTS engine is created lazily (only when first speak() is called)
     private var tts: TextToSpeech? = null
     private val isInitialized = AtomicBoolean(false)
 
+    /**
+     * Speaks [text] out loud using the device's default TTS voice.
+     *
+     * What it does step by step:
+     * 1. If text is blank, calls onDone and returns (nothing to speak).
+     * 2. Calls getOrCreateTts() to get the TTS engine (creates it on first use).
+     * 3. Sets a listener so when speech starts/finishes we can call onStart/onDone (e.g. for "Speaking..." UI).
+     * 4. Builds a unique utteranceId so the listener knows which utterance completed.
+     * 5. Calls engine.speak() with QUEUE_FLUSH so any current speech is cancelled and this text is spoken now.
+     * 6. On older Android we use the deprecated 3-arg speak(); on Lollipop+ we use the 4-arg version with utteranceId.
+     * 7. If speak() fails (result != SUCCESS), we still call onDone so the UI can update.
+     *
+     * @param text The exact string to speak (e.g. "Hi Rubins. Time to take Paracetamol.").
+     * @param onStart Optional: called when the TTS engine actually starts speaking.
+     * @param onDone Optional: called when speaking finishes or if there was an error.
+     */
     fun speak(
         text: String,
         onStart: (() -> Unit)? = null,
@@ -44,10 +63,18 @@ class TextToSpeechHelper(private val context: Context) {
         }
     }
 
+    /**
+     * Stops any speech that is currently playing. The TTS engine stays alive so the next
+     * speak() call will be fast. Use this when the user navigates away mid-sentence.
+     */
     fun stop() {
         tts?.stop()
     }
 
+    /**
+     * Fully releases the TTS engine. Call this in Activity.onDestroy() (or when the app is closed)
+     * so we don't leak the engine. After shutdown(), the next speak() will create a new engine.
+     */
     fun shutdown() {
         tts?.stop()
         tts?.shutdown()
@@ -55,6 +82,15 @@ class TextToSpeechHelper(private val context: Context) {
         isInitialized.set(false)
     }
 
+    /**
+     * Returns the TTS engine, creating it if this is the first time we need it.
+     *
+     * Why a callback? TextToSpeech(context) { status -> ... } is asynchronous: the engine
+     * isn't ready until the callback runs with status == SUCCESS. So we:
+     * 1. If we already have a ready engine, call callback(tts) immediately.
+     * 2. Otherwise create TextToSpeech(context) and in its init callback set language,
+     *    mark initialized, and then call callback(engine) so the caller can speak.
+     */
     private fun getOrCreateTts(callback: (TextToSpeech) -> Unit) {
         if (tts != null && isInitialized.get()) {
             callback(tts!!)
